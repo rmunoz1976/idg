@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <springProperty scope="context" name="appName" source="spring.application.name" defaultValue="appIntermediary"/>
+    <springProperty scope="context" name="logLevel" source="logging.level.root" defaultValue="INFO"/>
+    <springProperty scope="context" name="maxFileSize" source="logging.file.max-size" defaultValue="2MB"/>
+    <springProperty scope="context" name="maxHistory" source="logging.file.max-history" defaultValue="30"/>
+    <springProperty scope="context" name="totalSizeCap" source="logging.file.total-size-cap" defaultValue="1GB"/>
+    <springProperty scope="context" name="LOG_PATTERN_CONSOLE" source="logging.pattern.console"
+                    defaultValue="%d{HH:mm:ss} %-5level %logger{36} [%X{logCode}] - %msg%n"/>
+    <springProperty scope="context" name="LOG_PATTERN_FILE" source="logging.pattern.file"
+                    defaultValue="%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} [%X{logCode}] - %msg%n"/>
+
+    <!-- Appender CONSOLE -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder><pattern>${LOG_PATTERN_CONSOLE}</pattern></encoder>
+    </appender>
+
+    <!-- Appender FILE - CONFIGURACIÓN DEFINITIVA -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>logs/${appName}.log</file>
+        <append>true</append>
+        <encoder>
+            <pattern>${LOG_PATTERN_FILE}</pattern>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- %i mantiene numeración por tamaño, %d por fecha -->
+            <fileNamePattern>logs/${appName}-%d{yyyy-MM-dd}-%i.log</fileNamePattern>
+            <maxFileSize>${maxFileSize}</maxFileSize>
+            <maxHistory>${maxHistory}</maxHistory>
+            <totalSizeCap>${totalSizeCap}</totalSizeCap>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+    </appender>
+
+    <!-- Configuraciones de perfil (mantener igual) -->
+    <springProfile name="dev">
+        <root level="DEBUG">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+        </root>
+    </springProfile>
+    <springProfile name="prod">
+        <root level="${logLevel}">
+            <appender-ref ref="FILE"/>
+        </root>
+    </springProfile>
+    <logger name="com.idgroup" level="DEBUG"/>
+    <logger name="APPLOG" level="DEBUG" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </logger>
+</configuration>

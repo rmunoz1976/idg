@@ -1,0 +1,99 @@
+// 1. Importaciones
+import 'dart:convert';
+import 'package:app/bases/Strings/base_ui_strings.dart';
+import 'package:app/utils/logs/logger.dart';
+import 'package:http/http.dart' as http;
+import 'package:app/core/constans/app_constants.dart';
+import 'package:app/core/services/storage_service.dart';
+import 'material_types_model.dart';
+
+final _textStrings = const MaterialTypesStrings();
+
+/// El servicio `MaterialTypesService` gestiona las operaciones CRUD (crear, leer, actualizar, eliminar)
+/// para los tipos de material, interactuando con el servidor a través de solicitudes HTTP.
+class MaterialTypesService {
+  // 3. Modelos (Se utiliza el modelo `MaterialTypesModel` para estructurar los datos)
+
+  // 4. Servicios/API Calls (Este servicio gestiona las solicitudes HTTP para los tipos de material)
+
+  // 8. Controladores (No hay controladores explícitos en este código)
+
+  // 8. Variables
+  /// Construye los headers necesarios para todas las solicitudes HTTP,
+  /// incluyendo el token JWT para la autorización.
+  Map<String, String> _buildHeaders() {
+    return {'Content-Type': 'application/json', 'Authorization': 'Bearer ${StorageService().getToken()}'};
+  }
+
+  // 9. Métodos de ciclo de vida (No aplican en este contexto)
+
+  // 10. Métodos de carga de datos (Estos métodos realizan las solicitudes HTTP al servidor)
+
+  /// Obtiene la lista de tipos de material desde el servidor. Realiza una solicitud GET
+  /// al servidor utilizando el ID de la empresa y el ID proporcionado.
+  Future<List<MaterialTypesModel>> fetchMaterialTypes(int id) async {
+    try {
+      final companyId = StorageService().getCompanyId();
+      final url = '${AppConst.t340eTipoMaterialUrl}${AppConst.listUrl}/$companyId/$id';
+
+      final response = await http.get(Uri.parse(url), headers: _buildHeaders());
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        // Convierte la respuesta JSON en una lista de objetos `MaterialTypesModel`
+        return data.map((item) => MaterialTypesModel.fromJson(item)).toList();
+      } else {
+        throw Exception('${_textStrings.failedToLoad}: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      // Registra el error en los logs
+      Logger.err('${AppConst.step}ERR', 'Error: ${e.toString()}');
+      rethrow;
+    }
+  }
+
+  // 11. Manejo de eventos (Este código no tiene eventos asociados a UI)
+
+  // 12. Métodos de validación (No se requieren validaciones adicionales en estos métodos)
+
+  // 13. Métodos auxiliares
+  /// Registra las respuestas del servidor en un formato legible para facilitar la depuración.
+  void _logResponse(http.Response response, String logCode) {
+    JsonEncoder.withIndent('  ').convert(jsonDecode(response.body));
+  }
+
+  // 14. Métodos de construcción de UI (No hay UI en este servicio)
+
+  // 10. Métodos de carga de datos - Crea un nuevo registro de tipo de material en el servidor
+  /// Crea un nuevo registro de tipo de material, enviando los datos necesarios incluyendo el `idEmpresa`.
+  Future<http.Response> createMaterialType(MaterialTypesModel materialType) async {
+    final url = '${AppConst.t340eTipoMaterialUrl}${AppConst.saveUrl}';
+    final body = jsonEncode(materialType.toJson()..['idEmpresa'] = StorageService().getCompanyId());
+
+    final response = await http.post(Uri.parse(url), headers: _buildHeaders(), body: body);
+
+    // Registra la respuesta del servidor para este registro
+    _logResponse(response, '20031');
+    return response;
+  }
+
+  // 10. Métodos de carga de datos - Actualiza un registro existente de tipo de material
+  /// Actualiza un registro de tipo de material existente, enviando los datos modificados junto con el `idEmpresa`.
+  Future<http.Response> updateMaterialType(MaterialTypesModel materialType) async {
+    final url = '${AppConst.t340eTipoMaterialUrl}${AppConst.updateUrl}${materialType.id}';
+    final body = jsonEncode(materialType.toJson()..['idEmpresa'] = StorageService().getCompanyId());
+
+    final response = await http.put(Uri.parse(url), headers: _buildHeaders(), body: body);
+
+    // Registra la respuesta del servidor para este registro actualizado
+    _logResponse(response, '20041');
+    return response;
+  }
+
+  // 10. Métodos de carga de datos - Elimina un registro de tipo de material
+  /// Elimina un registro de tipo de material en el servidor a través de su ID.
+  Future<http.Response> deleteMaterialType(int id) async {
+    final url = '${AppConst.t340eTipoMaterialUrl}${AppConst.deleteUrl}$id';
+    return await http.delete(Uri.parse(url), headers: _buildHeaders());
+  }
+}
